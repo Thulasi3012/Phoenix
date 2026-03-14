@@ -1,0 +1,31 @@
+In the ~/PhoenixWrapper/src directory:
+
+Run "alembic check" to see if schema change is needed
+Run "alembic revision --autogenerate" to make a change script that will perform schema change. If no changes are needed, only a passthrough operation will exist in this change script that do nothing.
+Run "alembic upgrade head" to run the change script and perform the schema change in the forward direction. If no changes are needed, this will just result in a passthrough operation that does nothing.
+Run "alembic stamp base" to erase the upgrade history so that only the current version of the schema is held in history. This allows us to discard the upgrade script between deployments and we never have to carry the upgrade history through docker images.
+
+Whenever a P.O.D. producer or P.O.D. consumer is deployed from a docker image, it will run "alembic revision --autogenerate", then it will run "alembic upgrade head", then it will run "alembic stamp base" then it will launch the producer or consumer as normal. 
+
+Anyone can sync to the latest Dev branch and run "alembic check" against production to confirm that the schema change was successful, assuming that the DB connection string is available as an environment variable or app config variable.
+
+These are the changes that will be picked up by a schema change:
+
+Table additions, removals.
+Column additions, removals.
+Change of nullable status on columns.
+Basic changes in indexes and explicitly-named unique constraints
+Basic changes in foreign key constraints
+
+These changes will not be picked up:
+
+Change of column type. 
+Change of server default
+Change of table name.
+Change of column name.
+Anonymously named constraints.
+Special SQLAlchemy types.
+
+The PKC_Denylist schema will not be included in the schema change checking.
+The schema that will be included in the schema change checking will be whatever is pointed to by app_config.azure_account_name
+The tables in this schema that will be included are: ["tasks", "files", "attempts", 'trx_files', 'file_errors', 'file_relationships']
